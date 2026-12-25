@@ -30,7 +30,7 @@ cp .env.example .env    # 填上你的模型接口 key
 node server.js         # 默认 http://localhost:3000
 ```
 
-浏览器打开 <http://localhost:3000> 即可。
+跑起来之后，浏览器打开 <http://localhost:3000> 即可。
 
 ### 环境变量
 
