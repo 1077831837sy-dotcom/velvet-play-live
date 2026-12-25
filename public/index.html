@@ -45,6 +45,10 @@ body.tbl.autoh .stage{flex:none;height:auto;overflow:visible;max-height:none}
 .rec .rt{font-size:12px;color:var(--dim);flex:none;width:96px}
 .rec .rb{flex:1;font-size:13px;color:#cbb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rec .del{flex:none;background:none;border:1px solid var(--line);color:var(--dim);border-radius:6px;padding:4px 8px;font-size:12px}
+.rec{cursor:pointer}
+.rec .rfull{display:none;flex:1;font-size:13px;line-height:1.7;color:#e6dada}
+.rec.open .rb{display:none}
+.rec.open .rfull{display:block}
 .act{display:flex;gap:8px;margin-top:12px}
 .act .btn{margin-top:0;flex:1;padding-left:4px;padding-right:4px}
 .say{display:flex;gap:8px;margin-top:10px}
@@ -359,11 +363,15 @@ async function finish(){document.body.classList.remove('tbl');
     api('/delrecord',{id:b.dataset.id});
     b.closest('.rec').remove();
   });
+  app.querySelectorAll('.rec').forEach(r=>r.onclick=e=>{
+    if(e.target.closest('.del'))return;
+    r.classList.toggle('open');
+  });
 }
 function plain(t){return String(t||'').replace(/\*/g,'').replace(/\s+/g,' ').trim().slice(0,46);}
 function recHtml(x){
   const d=(x.at||'').slice(0,10);
-  return `<div class="rec"><div class="rt">${d} · 第 ${x.rounds||1} 轮</div><div class="rb">${plain(x.letter)}</div><button class="del" data-id="${x.id}">删掉</button></div>`;
+  return `<div class="rec"><div class="rt">${d} · 第 ${x.rounds||1} 轮</div><div class="rb">${plain(x.letter)}</div><div class="rfull">${fmt(x.letter)}</div><button class="del" data-id="${x.id}">删掉</button></div>`;
 }
 
 /* ==== 开局：velvet 四堆翻牌 ==== */
