@@ -1,0 +1,13 @@
+{
+  "name": "velvet-play-live",
+  "version": "1.0.0",
+  "private": true,
+  "description": "成人向双人文字互动牌局：抽卡 + 大模型实时剧情（二改自 velvet-script，非商用）",
+  "license": "CC-BY-NC-SA-4.0",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^5.2.1"
+  }
+}

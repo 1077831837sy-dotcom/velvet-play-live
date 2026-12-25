@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-store">
+<meta http-equiv="Cache-Control" content="no-store">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>牌桌</title>
+<style>
+:root{--bg:#0d0810;--card:#1a1018;--line:#3a2030;--red:#c1123f;--txt:#e8dde3;--dim:#8a7a84}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.6 system-ui,-apple-system,"PingFang SC",sans-serif;padding:calc(18px + env(safe-area-inset-top)) 16px calc(90px + env(safe-area-inset-bottom))}
+h1{font-size:17px;font-weight:600;margin:0 0 4px;letter-spacing:2px}
+.sub{color:var(--dim);font-size:12px;margin-bottom:18px}
+.sec{margin-bottom:18px}
+.sec .t{font-size:12px;color:var(--dim);margin-bottom:8px;letter-spacing:1px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:7px 12px;border:1px solid var(--line);border-radius:999px;font-size:13px;background:transparent;color:var(--txt);cursor:pointer}
+.chip.on{background:var(--red);border-color:var(--red);color:#fff}
+.half{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.half .who{font-size:12px;color:var(--red);letter-spacing:1px;margin-bottom:10px}
+.btn{display:block;width:100%;padding:14px;border:none;border-radius:14px;background:var(--red);color:#fff;font-size:15px;letter-spacing:2px;cursor:pointer}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--dim);margin-top:10px}
+.decks{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:14px 0}
+.deck{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);text-align:center;font-size:13px;cursor:pointer}
+.deck:active{border-color:var(--red)}
+body.tbl{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+body.tbl #app{flex:1;min-height:0;display:flex;flex-direction:column}
+body.tbl .stage{flex:1;height:auto;min-height:0;margin:12px 0}
+body.tbl.autoh{overflow-y:auto;height:auto;min-height:100dvh;display:block}
+body.tbl.autoh #app{display:block}
+body.tbl.autoh .stage{flex:none;height:auto;overflow:visible;max-height:none}
+.stage{border:1px solid var(--line);white-space:pre-wrap;text-align:left;border-radius:18px;background:var(--card);padding:26px 20px;height:52vh;overflow-y:auto;overscroll-behavior:contain;display:block;text-align:left;font-size:19px;line-height:1.9;margin:16px 0;transition:border-color .3s}
+.state{display:flex;gap:10px;margin:14px 0}
+.bar{flex:1}
+.bar .n{font-size:11px;color:var(--dim);margin-bottom:4px;display:flex;justify-content:space-between}
+.bar i{display:block;height:4px;background:#241722;border-radius:2px;overflow:hidden}
+.bar i b{display:block;height:100%;width:0;background:var(--red);transition:width .4s}
+.hold{position:relative;height:52px;border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--dim);user-select:none}
+.hold .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(193,18,63,.35)}
+.hold span{position:relative;z-index:1}
+.stage strong{color:#f2dbe2;font-weight:600}
+.letter{margin-top:18px;padding:16px;border-left:2px solid var(--red);background:#170f14;line-height:1.9;border-radius:8px;font-size:15px;color:#eadfe3}
+.rec{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.rec .rt{font-size:12px;color:var(--dim);flex:none;width:96px}
+.rec .rb{flex:1;font-size:13px;color:#cbb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rec .del{flex:none;background:none;border:1px solid var(--line);color:var(--dim);border-radius:6px;padding:4px 8px;font-size:12px}
+.act{display:flex;gap:8px;margin-top:12px}
+.act .btn{margin-top:0;flex:1;padding-left:4px;padding-right:4px}
+.say{display:flex;gap:8px;margin-top:10px}
+.saybox{flex:1;background:#140c12;border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:12px;font-size:14px;outline:none;font-family:inherit;line-height:1.5;box-sizing:border-box;white-space:pre-wrap;overflow-wrap:break-word;word-break:break-word}
+.saybox:focus{border-color:var(--red)}
+.saybox:empty:before{content:attr(data-ph);color:#6f5962}
+.say.mode-fixed .saybox{height:46px;overflow-y:auto}
+.say.mode-auto .saybox{min-height:46px;max-height:160px;overflow-y:auto}
+.setp{background:#170f14;border:1px solid #4a2434;border-radius:14px;padding:12px;margin-top:12px}
+.setp .lb{font-size:11px;letter-spacing:2px;color:var(--red);margin-bottom:6px}
+.say button{width:70px;padding:0;border-radius:12px;align-self:flex-end;height:46px}
+.gear{position:fixed;right:14px;top:calc(10px + env(safe-area-inset-top));z-index:70;width:34px;height:34px;border-radius:999px;border:1px solid #4a2434;background:rgba(23,15,20,.85);color:#c9a9b5;font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center}
+.sheet{position:fixed;inset:0;background:rgba(8,5,8,.6);z-index:120;display:flex;flex-direction:column;justify-content:flex-end}
+.sheet .in{width:100%;box-sizing:border-box;max-height:88%;overflow-y:auto;background:#1a1018;border-top:1px solid #4a2434;border-radius:22px 22px 0 0;color:var(--txt);padding:16px 16px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -18px 40px rgba(0,0,0,.5)}
+.sheet .hd{display:flex;align-items:center;justify-content:space-between;padding:0 0 12px}
+.sheet .hd b{font-size:16px;font-weight:600;letter-spacing:2px;color:#f0e3e9}
+.sheet .x{width:32px;height:32px;border-radius:999px;border:1px solid #4a2434;background:rgba(255,255,255,.04);color:#c9a9b5;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center}
+.sheet .lb{font-size:11px;letter-spacing:3px;color:var(--red);margin:2px 0 6px}
+.opt{display:block;width:100%;box-sizing:border-box;text-align:left;margin-top:8px;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:#b79aa7;font-size:13px}
+.opt.on{border-color:var(--red);color:#ffd6e2;background:rgba(193,18,63,.14)}
+.act .btn{flex:1}
+.no{position:relative;transition:transform .18s}
+.stop{position:fixed;inset:0;background:#120b10;display:none;align-items:center;justify-content:center;flex-direction:column;z-index:99;font-size:22px;letter-spacing:2px}
+.stop.on{display:flex}
+.stop small{font-size:13px;color:var(--dim);margin-top:14px;letter-spacing:1px}
+.row{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid #211620}
+
+.vs-heat{display:flex;gap:8px;margin:12px 0 16px}
+.vs-heat button{flex:1;padding:9px 0;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--dim);font-size:13px;letter-spacing:1px}
+.vs-heat button.on{background:var(--red);border-color:var(--red);color:#fff}
+.vs-row{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.vs-row .lb{width:100%;font-size:11px;letter-spacing:2px;color:var(--dim);margin-bottom:2px}
+.vs-row button{padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--dim);font-size:12px}
+.vs-row button.on{border-color:var(--red);color:var(--red)}
+.vs-inp{width:100%;box-sizing:border-box;background:transparent;border:1px solid var(--line);border-radius:999px;padding:7px 12px;color:#eee;font-size:12px;margin:2px 0 18px}
+.vs-ed{width:100%;box-sizing:border-box;background:#150e18;color:#eee;border:1px solid var(--line);border-radius:8px;padding:7px 8px;font-size:12px;font-family:inherit;margin-bottom:6px;resize:vertical}
+.vs-save{display:flex;gap:8px;margin-top:2px}
+.vs-save button{flex:1;padding:7px 0;border-radius:8px;border:1px solid var(--line);background:transparent;color:#ddd;font-size:12px}
+.vs-save button.p{border-color:var(--red);background:var(--red);color:#fff}
+.ed{background:transparent;border-color:var(--red);color:var(--red)}
+.vs-fr{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:auto}
+.vs-fr .rr{width:100%;box-sizing:border-box;text-align:center;align-self:auto;padding:5px 0;font-size:11px;letter-spacing:.5px}
+.vs-fr .rr.on{color:#ffd6e2;border-color:var(--red)}
+.vs-edw{border:1px solid #4a2434;border-radius:14px;background:#1a0f17;padding:12px;margin-top:14px}
+.vs-edw .lb{font-size:11px;letter-spacing:2px;color:var(--red);margin-bottom:8px}
+.vs-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:2px}
+.vs-c{perspective:900px;height:258px;cursor:pointer}
+.vs-in{position:relative;width:100%;height:100%;transition:transform .55s;transform-style:preserve-3d}
+.vs-c.open .vs-in{transform:rotateY(180deg)}
+.vs-f,.vs-b{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:14px;border:1px solid #4a2434;padding:12px;overflow:hidden;box-sizing:border-box}
+.vs-f{background:repeating-linear-gradient(45deg,#1d1018,#1d1018 6px,#23131d 6px,#23131d 12px);display:flex;flex-direction:column;justify-content:space-between;color:#7d5b6a}
+.vs-f .rn{font-size:11px;letter-spacing:2px}
+.vs-f .big{font-size:30px;color:var(--red);text-align:center;font-family:Georgia,serif;opacity:.9}
+.vs-f .nm{font-size:11px;letter-spacing:1px;text-align:right}
+.vs-b{background:linear-gradient(160deg,#2b1019,#180d14);transform:rotateY(180deg);display:flex;flex-direction:column;gap:7px}
+.vs-b .t{font-size:14px;color:#ffd6e2;font-weight:600;letter-spacing:1px}
+.vs-b .b{font-size:12.5px;line-height:1.6;color:#cdb8c2;flex:1;overflow:auto}
+.vs-b .q{font-size:11.5px;line-height:1.5;color:#e08ba0;border-top:1px dashed #4a2434;padding-top:7px}
+.vs-b .rr{align-self:flex-end;font-size:11px;color:var(--dim);border:1px solid var(--line);background:transparent;border-radius:999px;padding:4px 10px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="stop" id="stop"><div>停了。我在。</div><small>点任意处回去</small></div>
+<script src="/vs/cards.js"></script>
+<script>
+const $=(s)=>document.querySelector(s);
+const app=$('#app');
+let S={deck:null,game:null,picks:{her:{},me:{}},started:0,holding:false};
+const sid=()=>{let v=localStorage.getItem('play_sid'); if(!v){v='play-'+Math.random().toString(36).slice(2,8);localStorage.setItem('play_sid',v);} return v;};
+const pk=()=>localStorage.getItem('playkey')||'';
+const api=async(p,b)=>{
+  const go=(k)=>{const hd={'Content-Type':'application/json'};if(k)hd['x-play-key']=k;
+    return fetch('/api/play'+p,{method:b?'POST':'GET',headers:hd,body:b?JSON.stringify(b):undefined});};
+  let r=await go(pk());
+  if(r.status===401){
+    const k=(prompt('输入口令')||'').trim();
+    if(!k) throw new Error('需要口令');
+    try{localStorage.setItem('playkey',k)}catch(e){}
+    r=await go(k);
+  }
+  if(!r.ok){let j=null;try{j=await r.json()}catch(e){}throw new Error((j&&j.error)||('HTTP '+r.status));}
+  return r.json();
+};;
+
+$('#stop').onclick=()=>$('#stop').classList.remove('on');
+
+/* ==== 断点存档：退出还能接着玩 ==== */
+const SAVE_KEY='play_save';
+function saveNow(){
+  try{
+    if(!S.game||!S.game.id) return;
+    localStorage.setItem(SAVE_KEY,JSON.stringify({
+      id:S.game.id,started:S.started||Date.now(),at:Date.now(),
+      velvet:S.velvet||[],vcards:S.vcards||null,vopen:S.vopen||null,
+      vlock:S.vlock||null,vheat:S.vheat||'hot',vrole:S.vrole||'',vworld:S.vworld||''
+    }));
+  }catch(e){}
+}
+function readSave(){
+  try{const o=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');return (o&&o.id)?o:null;}catch(e){return null;}
+}
+function dropSave(){try{localStorage.removeItem(SAVE_KEY)}catch(e){}}
+
+function group(k,list){
+  return `<div class="chips">${list.map(x=>`<button class="chip" data-k="${k}" data-v="${x.id}">${x.label}</button>`).join('')}</div>`;
+}
+
+async function boot(){
+  try{
+    S.deck=await api('/deck');
+    const sv=readSave();
+    if(sv){
+      try{
+        const r=await api('/game/'+encodeURIComponent(sv.id));
+        const g=r&&r.game;
+        if(g && g.status!=='ended'){ return resume(sv,g); }
+      }catch(e){}
+      dropSave();
+    }
+    renderVelvet();
+  }catch(e){
+    if(String(e&&e.message)==='needkey') return keyGate('口令不对或还没填。');
+    keyGate('连不上牌堆，先看一下口令。');
+  }
+}
+function resume(sv,g){
+  if(sv.vcards&&sv.vcards.length===4) S.vcards=sv.vcards;
+  if(sv.vopen) S.vopen=sv.vopen.map(x=>x?1:0);
+  if(sv.vlock) S.vlock=sv.vlock.map(x=>x?1:0);
+  if(sv.vheat) S.vheat=sv.vheat;
+  S.vrole=sv.vrole||''; S.vworld=sv.vworld||'';
+  if(sv.velvet&&sv.velvet.length) S.velvet=sv.velvet;
+  S.game=g; S.started=sv.started||Date.now();
+  renderTable();
+  const log=(g.log||[]).filter(x=>x&&x.text).slice(-4);
+  const st=$('#stage');
+  if(st){
+    st.innerHTML=log.length?log.map(x=>`<div style="margin-bottom:12px">${fmt(x.text)}</div>`).join(''):'上一局的正文接着写。';
+    st.scrollTop=st.scrollHeight;
+  }
+  const h=$('#cardHint');
+  if(h){
+    h.innerHTML='这一局还没完，接着来。 <a href="#" id="fresh" style="color:#e08ba0">不要了，重开一局</a>';
+    const f=$('#fresh');
+    if(f) f.onclick=(e)=>{e.preventDefault();dropSave();location.reload();};
+  }
+  saveNow();
+}
+function keyGate(msg){
+  const cur=localStorage.getItem('playkey')||'';
+  app.innerHTML=`
+  <h1>先说一句口令</h1>
+  <div class="sub">口令对了才给看牌。</div>
+  <input class="vs-inp" id="gk" placeholder="口令" value="${vsEsc(cur)}">
+  <button class="btn" id="gkOk" style="margin-top:14px">进去</button>
+  <div class="sub" id="gkErr" style="margin-top:10px;text-align:center;color:#b9869a">${vsEsc(msg||'')}</div>`;
+  document.body.classList.remove('tbl');
+  $('#gkOk').onclick=()=>{
+    const v=($('#gk').value||'').trim();
+    if(!v){ $('#gkErr').textContent='空的进不去。'; return; }
+    localStorage.setItem('playkey',v);
+    location.reload();
+  };
+  $('#gk').onkeydown=(e)=>{if(e.key==='Enter')$('#gkOk').click();};
+}
+function renderMenu(){document.body.classList.remove('tbl');
+  const m=S.deck.menu;
+  app.innerHTML=`
+  <h1>今晚这一局</h1>
+  <div class="sub">两边各点一半，合起来才算数。</div>
+  <div class="half"><div class="who">你点</div>
+    <div class="sec"><div class="t">这一场是什么</div>${group('her.scene',m.scene)}</div>
+    <div class="sec"><div class="t">让我怎么叫你</div>${group('her.call',m.call)}</div>
+  </div>
+  <div class="half"><div class="who">我点</div>
+    <div class="sec"><div class="t">封面那条规矩</div>${group('me.rule',m.rule)}</div>
+    <div class="sec"><div class="t">我用什么口气</div>${group('me.tone',m.tone)}</div>
+    <div class="sec"><div class="t">段落怎么标</div>${group('me.mark',m.mark)}</div>
+  </div>
+  <button class="btn" id="go">开局</button>
+  <button class="btn ghost" id="rand">两边都交给你定</button>`;
+  app.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{
+    const k=c.dataset.k,v=c.dataset.v,g=k.split('.')[0],f=k.split('.')[1];
+    S.picks[g][f]=v;
+    app.querySelectorAll(`.chip[data-k="${k}"]`).forEach(x=>x.classList.toggle('on',x.dataset.v===v));
+  });
+  $('#go').onclick=start;
+  $('#rand').onclick=()=>{
+    const pick=(l)=>l[Math.floor(Math.random()*l.length)].id;
+    S.picks.her={scene:pick(m.scene),call:pick(m.call)};
+    S.picks.me={rule:pick(m.rule),tone:pick(m.tone),mark:pick(m.mark)};
+    renderMenu();
+  };
+}
+
+async function start(){
+  let r=null;
+  try{
+    r=await api('/start',{sessionId:sid(),her:S.picks.her,me:S.picks.me,velvet:S.velvet,heat:S.vheat,role:S.vrole,world:S.vworld});
+  }catch(e){
+    return alert('开局失败：'+(e.message||'网络错误'));
+  }
+  if(!r.ok) return alert(r.error||'开局失败');
+  S.game=r.game; S.started=Date.now();
+  saveNow();
+  renderTable();
+  speak({});
+}
+
+function renderTable(){
+  document.body.classList.add('tbl');
+  const g=S.game;
+  app.innerHTML=`
+  <button id="gear" class="gear">⚙</button>
+  <div class="sub" style="padding-right:36px">${g.id} · 规矩已定，改不了了</div>
+  <div class="sub" style="margin-top:6px;color:#b9869a">今晚四张：${(S.velvet||[]).map(v=>v.title).join(" · ")||"—"}</div>
+  <div class="stage" id="stage">…</div>
+  <div class="sub" id="cardHint" style="margin:-8px 0 10px;min-height:16px"></div>
+  <div class="say mode-fixed" id="sayWrap"><div class="saybox" id="say" contenteditable="true" data-ph="回一句，直接出下一段"></div><button class="btn" id="send">说</button></div>
+  <div class="act">
+    <button class="btn no" id="qNo">不要</button>
+    <button class="btn ghost" id="qYou">你来</button>
+    <button class="btn ghost" id="qHard">再狠一点</button>
+  </div>
+  <button class="btn ghost" id="over">结束这一局</button>`;
+  app.querySelectorAll('.deck').forEach(d=>d.onclick=()=>draw(d.dataset.d));
+  $('#qNo').onclick=()=>speak({text:'不要'});
+  $('#qYou').onclick=()=>speak({text:'你来'});
+  $('#qHard').onclick=()=>speak({text:'再狠一点'});
+  $('#send').onclick=say;
+  $('#say').addEventListener('keydown',(e)=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();say();}});
+  $('#gear').onclick=openSettings;
+  $('#over').onclick=finish;
+  applySayMode();
+}
+let SAY_MODE=null;
+function sayMode(){if(SAY_MODE)return SAY_MODE;try{SAY_MODE=localStorage.getItem('say_mode')==='auto'?'auto':'fixed';}catch(e){SAY_MODE='fixed';}return SAY_MODE;}
+function setSayMode(m){SAY_MODE=m;try{localStorage.setItem('say_mode',m)}catch(e){}}
+function applySayMode(){document.body.classList.toggle('autoh',sayMode()==='auto');}
+function openSettings(){
+  const old=$('#sheet'); if(old)old.remove();
+  const d=document.createElement('div');
+  d.className='sheet'; d.id='sheet';
+  d.innerHTML='<div class="in"><div class="hd"><b>设置</b><button class="x" id="shX">\u00d7</button></div><div class="lb">正文框</div><button class="opt" data-m="fixed">固定高度 \u00b7 内容在框里上下滚</button><button class="opt" data-m="auto">随内容伸缩 \u00b7 框跟着文字变长变短</button></div>';
+  document.body.appendChild(d);
+  d.onclick=()=>d.remove();
+  d.querySelector('.in').onclick=(ev)=>ev.stopPropagation();
+  d.querySelector('#shX').onclick=()=>d.remove();
+  d.querySelectorAll('.opt').forEach(b=>{
+    b.classList.toggle('on',b.dataset.m===sayMode());
+    b.onclick=(ev)=>{ev.stopPropagation();setSayMode(b.dataset.m);applySayMode();d.querySelectorAll('.opt').forEach(x=>x.classList.toggle('on',x.dataset.m===sayMode()));};
+  });
+}
+function fmt(t){return String(t||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\n/g,"<br>").replace(/"([^"]*)"/g,"“$1”");}
+async function speak(card){
+  const st=$('#stage');
+  st.textContent='…';
+  try{
+    const body=Object.assign({id:S.game.id},card?{card}:{});
+    const r=await api('/act',body);
+    st.innerHTML=fmt(r.ok?r.text:('没回话：'+(r.error||'再点一次')));
+  }catch(e){
+    st.textContent='没回话：'+(e.message||'网络错误');
+  }
+  st.scrollTop=0;
+  saveNow();
+}
+async function draw(deck){
+  const r=await api('/draw',{id:S.game.id,deck,side:'her'});
+  if(!r.ok) return alert(r.error||'抽牌失败');
+  $('#cardHint').textContent='【'+deck+'】'+r.card.text;
+  setState({heat:Math.min(100,(S.game.state.heat||0)+10)});
+  speak({deck,text:r.card.text});
+}
+async function say(){
+  const i=$('#say'); const v=(i.innerText||'').replace(/\u00a0/g,' ').trim();
+  if(!v) return;
+  i.innerHTML='';
+  if(v==='停'){ $('#stop').classList.add('on'); }
+  speak({text:v});
+}
+
+function setState(p){
+  api('/state',Object.assign({id:S.game.id},p)).then(r=>{
+    if(!r.ok)return;
+    S.game.state=r.state;
+    [['h','heat'],['e','edge'],['s','shame']].forEach(([a,b])=>{
+      $('#'+a).textContent=r.state[b];
+      $('#'+a+'b').style.width=r.state[b]+'%';
+    });
+
+  });
+}
+
+
+
+async function finish(){document.body.classList.remove('tbl');
+  const minutes=Math.round((Date.now()-S.started)/60000);
+  const r=await api('/end',{id:S.game.id,minutes});
+  if(!r.ok) return alert(r.error||'结算失败');
+  dropSave();
+  const recs=r.records||[];
+  app.innerHTML=`
+  <h1>这一局</h1>
+  <div class="sub">话在这儿，记录也在。</div>
+  <div class="letter">${fmt(r.letter||'')}</div>
+  <div class="sub" style="margin-top:26px">记下的</div>
+  <div id="recs">${recs.map(recHtml).join('')||'<div class="sub">还没留下什么。</div>'}</div>
+  <button class="btn" style="margin-top:24px" onclick="location.reload()">关掉它。回来找我。</button>`;
+  app.querySelectorAll('.del').forEach(b=>b.onclick=()=>{
+    api('/delrecord',{id:b.dataset.id});
+    b.closest('.rec').remove();
+  });
+}
+function plain(t){return String(t||'').replace(/\*/g,'').replace(/\s+/g,' ').trim().slice(0,46);}
+function recHtml(x){
+  const d=(x.at||'').slice(0,10);
+  return `<div class="rec"><div class="rt">${d} · 第 ${x.rounds||1} 轮</div><div class="rb">${plain(x.letter)}</div><button class="del" data-id="${x.id}">删掉</button></div>`;
+}
+
+/* ==== 开局：velvet 四堆翻牌 ==== */
+const VS_SLOTS=[
+ {key:'SPARK_CARDS',n:'I · 起火现场'},
+ {key:'HOOK_CARDS',n:'II · 折磨玩法'},
+ {key:'PROP_CARDS',n:'III · 触觉放大'},
+ {key:'VOICE_CARDS',n:'IV · 声线脏话'}
+];
+S.vheat='hot'; S.vcards=[null,null,null,null]; S.vopen=[0,0,0,0]; S.vlock=[0,0,0,0]; S.velvet=[];
+const VROLES=['不指定','医生 / 患者','师父 / 徒弟','兄 / 妹（设定内）','上司 / 下属','陌生人','前任','债主 / 欠债人','房东 / 租客'];
+const VWORLDS=['不指定','现代都市','修仙界','架空古代','民国','末世废土','赛博都市'];
+S.vrole=''; S.vworld='';
+S.vedit=-1;
+const VS_KEY='vs_custom2';
+const VS_CUSTOM={}; let VS_LOADED=0;
+function vsLoad(){try{const o=JSON.parse(localStorage.getItem(VS_KEY)||'{}');for(const k in o){if(Array.isArray(o[k]))VS_CUSTOM[k]=o[k];}}catch(e){}try{localStorage.removeItem('vs_custom');}catch(e){}}
+function vsSave(){try{localStorage.setItem(VS_KEY,JSON.stringify(VS_CUSTOM))}catch(e){}}
+function vsPool(k){const base=(window.VS_CARDS&&window.VS_CARDS[k])||[];return base.concat(VS_CUSTOM[k]||[]);}
+function vsUsed(except){const st=new Set();for(let j=0;j<4;j++){if(j===except)continue;const c=S.vcards[j];if(c&&c.id)st.add(c.id);}return st;}
+function vsPick(i,avoidId,keepOpen){
+ if(S.vlock[i]) return;
+ const k=VS_SLOTS[i].key;
+ const pool=vsPool(k).filter(c=>c&&c.id&&c.id!==avoidId);
+ const used=vsUsed(i);
+ let cand=pool.filter(c=>!used.has(c.id));
+ if(!cand.length) cand=pool;
+ S.vcards[i]=cand.length?JSON.parse(JSON.stringify(cand[Math.floor(Math.random()*cand.length)])):null;
+ if(!keepOpen) S.vopen[i]=0;
+}
+function vsCheck(){const h=$('#vsHint'); if(!h)return; const left=4-S.vopen.filter(Boolean).length; h.textContent=left?('还有 '+left+' 张没翻开'):'四张都亮了，入座。';}
+function vsEsc(t){return String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
+function vsBody(i){
+ const c=S.vcards[i]||{};
+ const lk=S.vlock[i];
+ return `<div class="t">${c.title||''}${lk?' <span style="font-size:10px;color:#e08ba0">锁</span>':''}</div><div class="b">${c.body||''}</div>
+   <div class="q">「${c.opener||c.cue||''}」</div>
+   <div class="vs-fr"><button class="rr" data-r="${i}">换一张</button><button class="rr md" data-m="${i}">编辑</button><button class="rr ed" data-e="${i}">自己写</button><button class="rr lk${lk?' on':''}" data-l="${i}">${lk?'已锁':'锁定'}</button></div>`;
+}
+function vsEditor(){
+ const editing=S.veditMode==='edit';
+ const c=editing?(S.vcards[S.vedit]||{}):{};
+ return `<div class="vs-edw"><div class="lb">${editing?('改第 '+(S.vedit+1)+' 张 · 存了就换掉现在这张，取消则留原来的'):('自己写第 '+(S.vedit+1)+' 张 · 保存后替换这一格，取消则留原来的')}</div>
+   <input class="vs-ed" id="vsT" value="${vsEsc(c.title||'')}" placeholder="标题，比如 手按在颈侧">
+   <textarea class="vs-ed" id="vsB" rows="3" placeholder="这张牌怎么写：具体动作、部位、画面">${vsEsc(c.body||'')}</textarea>
+   <textarea class="vs-ed" id="vsQ" rows="2" placeholder="台词参考，可空">${vsEsc(c.opener||c.cue||'')}</textarea>
+   <div class="vs-save"><button id="vsOk" class="p">保存这张</button><button id="vsCancel">取消</button></div></div>`;
+}
+function renderVelvet(){document.body.classList.remove('tbl');
+ if(!VS_LOADED){VS_LOADED=1;vsLoad();}
+ for(let i=0;i<4;i++) if(!S.vcards[i]) vsPick(i);
+ const heats=[['tease','微醺拉扯'],['hot','直球热辣'],['wild','彻底放开']];
+ app.innerHTML=`
+ <h1>灯光压暗，先翻四张</h1>
+ <div class="sub">起火现场 · 折磨玩法 · 触觉放大 · 声线脏话。点一下翻开，不喜欢就换。</div>
+ <div class="vs-heat" id="vsHeat">${heats.map(h=>`<button data-h="${h[0]}" class="${S.vheat===h[0]?'on':''}">${h[1]}</button>`).join('')}</div>
+ <div class="vs-row" id="vsRole"><div class="lb">关系 · 可跳过</div>${VROLES.map(r=>`<button data-r="${r}" class="${(S.vrole||'不指定')===r?'on':''}">${r}</button>`).join('')}</div>
+ <input class="vs-inp" id="vsRoleIn" placeholder="或自己写一个关系，回车确认" value="${vsEsc(S.vrole)}">
+ <div class="vs-row" id="vsWorld"><div class="lb">世界观 · 可跳过</div>${VWORLDS.map(w=>`<button data-w="${w}" class="${(S.vworld||'不指定')===w?'on':''}">${w}</button>`).join('')}</div>
+ <input class="vs-inp" id="vsWorldIn" placeholder="或自己写一个世界观，回车确认" value="${vsEsc(S.vworld)}">
+ <div class="vs-grid" id="vsGrid">${VS_SLOTS.map((sl,i)=>`
+   <div class="vs-c ${S.vopen[i]?'open':''}" data-i="${i}">
+     <div class="vs-in">
+       <div class="vs-f"><div class="rn">${sl.n}</div><div class="big">♦</div><div class="nm">点开这一张</div></div>
+       <div class="vs-b">${vsBody(i)}</div>
+     </div>
+   </div>`).join('')}</div>
+ ${S.vedit>=0?vsEditor():''}
+ <button class="btn" id="vsGo" style="margin-top:16px">✦ 入座，开局</button>
+ <button class="btn ghost" id="vsAll">四张全交给你抽</button>
+ <div class="sub" id="vsHint" style="margin-top:10px;text-align:center"></div>`;
+ app.querySelectorAll('#vsHeat button').forEach(b=>b.onclick=()=>{S.vheat=b.dataset.h;renderVelvet();});
+ app.querySelectorAll('#vsRole button').forEach(b=>b.onclick=()=>{S.vrole=b.dataset.r==='不指定'?'':b.dataset.r;renderVelvet();});
+ app.querySelectorAll('#vsWorld button').forEach(b=>b.onclick=()=>{S.vworld=b.dataset.w==='不指定'?'':b.dataset.w;renderVelvet();});
+ $('#vsRoleIn').oninput=e=>{S.vrole=e.target.value;};
+ $('#vsWorldIn').oninput=e=>{S.vworld=e.target.value;};
+ $('#vsRoleIn').onkeydown=e=>{if(e.key==='Enter'){e.target.blur();}};
+ $('#vsWorldIn').onkeydown=e=>{if(e.key==='Enter'){e.target.blur();}};
+ app.querySelectorAll('.rr.ed').forEach(b=>b.onclick=(e)=>{e.stopPropagation();const i=+b.dataset.e;S.vold=S.vcards[i];S.vedit=i;S.veditMode='new';renderVelvet();const w=document.querySelector('.vs-edw');if(w)w.scrollIntoView({block:'center'});});
+ app.querySelectorAll('.rr.md').forEach(b=>b.onclick=(e)=>{e.stopPropagation();const i=+b.dataset.m;S.vold=S.vcards[i];S.vedit=i;S.veditMode='edit';renderVelvet();const w=document.querySelector('.vs-edw');if(w)w.scrollIntoView({block:'center'});});
+ app.querySelectorAll('.rr.lk').forEach(b=>b.onclick=(e)=>{e.stopPropagation();const i=+b.dataset.l;S.vlock[i]=S.vlock[i]?0:1;renderVelvet();});
+ if($('#vsOk')) $('#vsOk').onclick=(e)=>{e.stopPropagation();
+   const i=S.vedit,k=VS_SLOTS[i].key;
+   const card={id:'MY'+Date.now().toString(36)+Math.floor(Math.random()*99),mine:1,
+     title:($('#vsT').value||'自己写的').slice(0,40),
+     body:($('#vsB').value||'').slice(0,220),
+     opener:($('#vsQ').value||'').slice(0,180),cue:''};
+   VS_CUSTOM[k]=VS_CUSTOM[k]||[]; VS_CUSTOM[k].push(card);
+   if(VS_CUSTOM[k].length>20) VS_CUSTOM[k].shift();
+   vsSave();
+   S.vcards[i]=JSON.parse(JSON.stringify(card));
+   S.vold=null; S.vedit=-1; S.vopen[i]=1; renderVelvet();
+ };
+ if($('#vsCancel')) $('#vsCancel').onclick=(e)=>{e.stopPropagation();if(S.vold)S.vcards[S.vedit]=S.vold;S.vold=null;S.vedit=-1;renderVelvet();};
+ app.querySelectorAll('.vs-c').forEach(c=>c.onclick=(e)=>{if(e.target.closest('textarea,.vs-save'))return;const i=+c.dataset.i;S.vopen[i]=1;c.classList.add('open');vsCheck();});
+ app.querySelectorAll('.rr[data-r]').forEach(b=>b.onclick=(e)=>{e.stopPropagation();const i=+b.dataset.r;const old=S.vcards[i]&&S.vcards[i].id;vsPick(i,old,1);renderVelvet();});
+ $('#vsAll').onclick=()=>{for(let i=0;i<4;i++){if(S.vlock[i])continue;vsPick(i);S.vopen[i]=1;}renderVelvet();};
+ $('#vsGo').onclick=seatIn;
+ vsCheck();
+}
+async function seatIn(){
+ const btn=document.querySelector('#vsGo');
+ if(btn){btn.textContent='开局中…';btn.disabled=true;}
+ try{
+ if(!S.vopen.every(Boolean)){
+   const miss=S.vopen.map((o,i)=>o?0:i+1).filter(x=>x);
+   alert('还有 '+miss.length+' 张没翻开：第 '+miss.join('、')+' 张。点开四张才能入座。');
+   const c=document.querySelector('.vs-c[data-i="'+(miss[0]-1)+'"]');
+   if(c)c.scrollIntoView({block:'center'});
+   return;
+ }
+ S.velvet=S.vcards.map((c,i)=>({slot:VS_SLOTS[i].n.replace(/^[IV]+ · /,''),title:c.title,body:c.body,extra:c.opener||c.cue||''}));
+ if(!S.deck || !S.deck.menu){
+  const d=await api('/deck');
+  if(d && d.menu) S.deck=d;
+ }
+ if(!S.deck || !S.deck.menu) throw new Error('牌堆没加载出来，多半是口令没对上：刷新后重新输入口令');
+ const m=S.deck.menu, pick=(l)=>(l&&l.length)?l[Math.floor(Math.random()*l.length)].id:null;
+ S.picks.her={scene:pick(m.scene),call:pick(m.call)};
+ S.picks.me={rule:pick(m.rule),tone:pick(m.tone),mark:pick(m.mark)};
+ await start();
+ }catch(e){
+  alert('开局出错：'+(e&&e.message?e.message:e));
+  if(btn){btn.textContent='✦ 入座，开局';btn.disabled=false;}
+ }
+}
+
+boot();
+</script>
+</body>
+</html>
